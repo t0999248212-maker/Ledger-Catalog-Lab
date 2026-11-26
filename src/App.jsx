@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { AppShell } from "./components/AppShell";
 import { CatalogTable } from "./components/CatalogTable";
@@ -18,25 +19,56 @@ import { useSort } from "./state/useSort";
 export default function App() {
   const { products, setProducts, error, setError } = useCatalog();
   const { sorted, key, choose } = useSort(products);
-  const { page, setPage, pageCount, rows } = usePaging(sorted);
+
   const [editing, setEditing] = useState(null);
+  const [search, setSearch] = useState("");
+  const [genre, setGenre] = useState("all");
   const [openMovie, setOpenMovie] = useState(null);
+  function deleteMovie(id) {
+  setProducts((current) =>
+    current.filter((movie) => movie.id !== id)
+  );
+}
+
   const loaded = Array.isArray(products);
+
+  const filtered = sorted.filter((movie) => {
+    const matchesSearch = movie.title
+      .toLowerCase()
+      .includes(search.toLowerCase());
+
+    const matchesGenre =
+      genre === "all" || movie.genres.includes(genre);
+
+    return matchesSearch && matchesGenre;
+  });
+
+  const genres = [
+    ...new Set(sorted.flatMap((movie) => movie.genres)),
+  ].sort();
+
+  const { page, setPage, pageCount, rows } = usePaging(filtered);
 
   return (
     <AppShell>
       <SiteHeader />
+
       <main className="page">
         <section className="intro">
           <p className="eyebrow">Integration lab</p>
           <h1>One hundred shows, ten per page.</h1>
           <p className="lede">
-            The table below is static. Load the free show API, then page it, sort it, and open a show for the full poster and description.
+            The table below is static. Load the free show API, then page it,
+            sort it, and open a show for the full poster and description.
           </p>
         </section>
 
         <ErrorNote message={error} />
-        <MovieDetail movie={openMovie} onClose={() => setOpenMovie(null)} />
+
+        <MovieDetail
+          movie={openMovie}
+          onClose={() => setOpenMovie(null)}
+        />
 
         {loaded ? null : (
           <StaticPreview onEdit={setEditing} onOpen={setOpenMovie} />
@@ -45,20 +77,39 @@ export default function App() {
         <section className="live">
           <div className="live-head">
             <h2>{loaded ? "Live shows" : "Live shows wait for the request"}</h2>
-            <CatalogToolbar sortKey={key} onChoose={choose} />
+
+            <CatalogToolbar
+              sortKey={key}
+              onChoose={choose}
+              search={search}
+              onSearch={setSearch}
+              genre={genre}
+              onGenreChange={setGenre}
+              genres={genres}
+            />
           </div>
-          <CategoryStats movies={sorted} />
+
+          <CategoryStats movies={filtered} />
+
           <CatalogTable
             rows={loaded ? rows : []}
             onEdit={setEditing}
             onOpen={setOpenMovie}
+            onDelete={deleteMovie}
           />
-          <PaginationBar page={page} pageCount={pageCount} onPage={setPage} />
+
+          <PaginationBar
+            page={page}
+            pageCount={pageCount}
+            onPage={setPage}
+          />
         </section>
 
         <MovieForm setMovies={setProducts} setError={setError} />
       </main>
+
       <SiteFooter />
+
       <EditDialog
         movie={editing}
         onClose={() => setEditing(null)}

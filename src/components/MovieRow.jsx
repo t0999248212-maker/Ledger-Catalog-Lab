@@ -1,6 +1,5 @@
 import { Poster } from "./Poster";
-
-export function MovieRow({ movie, onEdit, onOpen }) {
+export function MovieRow({ movie, onEdit, onOpen, onDelete }) {
   const genres = movie.genres.join(", ");
   const preview = movie.summary.length > 140 ? `${movie.summary.slice(0, 140)}…` : movie.summary;
 
@@ -22,6 +21,13 @@ export function MovieRow({ movie, onEdit, onOpen }) {
         <button type="button" className="text-button" onClick={() => onEdit(movie)}>
           Edit
         </button>
+        <button
+  type="button"
+  className="text-button"
+  onClick={() => onDelete(movie.id)}
+>
+  Delete
+</button>
       </td>
     </tr>
   );
